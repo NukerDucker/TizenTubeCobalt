@@ -236,12 +236,20 @@ public class MainActivity extends BaseCobaltActivity {
 
   @Override
   public boolean dispatchKeyEvent(KeyEvent event) {
+    // Let Android handle physical keyboard layout switching (Ctrl+Space and
+    // Ctrl+Shift+Space) instead of consuming it here.
+    if (event.getKeyCode() == KeyEvent.KEYCODE_SPACE
+        && event.isCtrlPressed()
+        && !event.isAltPressed()
+        && !event.isMetaPressed()) {
+      return false;
+    }
     boolean handled =
         MainActivityJni.get()
             .nativeSendKeyEvent(
                 event.getKeyCode(),
                 event.getAction(),
-                event.getUnicodeChar(),
+                event.getUnicodeChar(event.getMetaState()),
                 event.getMetaState());
     return handled || super.dispatchKeyEvent(event);
   }

@@ -171,6 +171,28 @@ TEST(PlatformEventSourceStarboardHelpersTest, CreateKeyboardRemoteInputEvent) {
     EXPECT_EQ(key_event->key_code(), ui::VKEY_ESCAPE);
   }
 
+  // Non-US physical keyboard character is preserved.
+  {
+    SbInputData input_data = {};
+    input_data.type = kSbInputEventTypePress;
+    input_data.device_type = kSbInputDeviceTypeKeyboard;
+    input_data.key = kSbKeyA;
+    input_data.character = 0x0E01;  // Thai character KO KAI.
+    input_data.key_modifiers = 0;
+
+    SbEvent sb_event = {};
+    sb_event.type = kSbEventTypeInput;
+    sb_event.data = &input_data;
+    sb_event.timestamp = 5500;
+
+    std::unique_ptr<ui::Event> event =
+        event_source.CreateKeyboardRemoteInputEvent(&sb_event);
+    ASSERT_NE(event, nullptr);
+    const ui::KeyEvent* key_event = event->AsKeyEvent();
+    ASSERT_NE(key_event, nullptr);
+    EXPECT_EQ(key_event->GetCharacter(), 0x0E01);
+  }
+
   // Invalid event type for keyboard should return nullptr.
   {
     SbInputData input_data = {};

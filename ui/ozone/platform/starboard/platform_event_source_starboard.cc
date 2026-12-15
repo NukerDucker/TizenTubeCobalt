@@ -108,7 +108,14 @@ PlatformEventSourceStarboard::CreateKeyboardRemoteInputEvent(
   bool shift = (input_data->key_modifiers & kSbKeyModifiersShift) != 0;
 
   ui::DomCode dom_code = ui::SbKeyToDomCode(raw_key);
-  ui::DomKey dom_key = ui::SbKeyToDomKey(raw_key, shift);
+  // Prefer the platform-provided Unicode character so physical keyboard layouts
+  // (e.g. Thai Kedmanee) are honored. Fall back to the US keycode mapping for
+  // non-printing keys and modifiers.
+  const uint32_t unicode_char = static_cast<uint32_t>(input_data->character);
+  ui::DomKey dom_key =
+      unicode_char >= 0x20 && unicode_char != 0x7F
+          ? ui::DomKey::FromCharacter(unicode_char)
+          : ui::SbKeyToDomKey(raw_key, shift);
   ui::KeyboardCode key_code = ui::SbKeyToKeyboardCode(raw_key);
 
   ui::EventType event_type = raw_type == kSbInputEventTypePress
